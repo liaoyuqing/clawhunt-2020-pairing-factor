@@ -103,6 +103,23 @@ def test_short_signing_key_refuses_to_start(monkeypatch):
         create_app()
 
 
+def test_missing_clock_tolerance_refuses_to_start(monkeypatch):
+    """No default: an unset tolerance must stop the process, not widen the window."""
+    monkeypatch.delenv("IDENTITY_CLOCK_TOLERANCE_SECONDS", raising=False)
+    with pytest.raises(ConfigError):
+        create_app()
+
+
+def test_clock_tolerance_must_stay_between_one_and_300(monkeypatch):
+    for rejected in ("0", "-1", "301", "abc"):
+        monkeypatch.setenv("IDENTITY_CLOCK_TOLERANCE_SECONDS", rejected)
+        with pytest.raises(ConfigError):
+            create_app()
+    for accepted in ("1", "300"):
+        monkeypatch.setenv("IDENTITY_CLOCK_TOLERANCE_SECONDS", accepted)
+        assert create_app() is not None
+
+
 def test_key_removed_after_startup_yields_503(monkeypatch, api_client):
     """Runtime fail-closed: with the key gone, requests are refused, not trusted."""
     monkeypatch.delenv("IDENTITY_SIGNING_KEY", raising=False)

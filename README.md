@@ -1,7 +1,7 @@
 # 会员空间平台 · 供需互补度打分因子与需求能力配对表
 
 工单【S3-MATCH-017】的交付物：`match_pairing` 配对表（模型 + 迁移 + 种子）、随 `algo_version`
-版本化的修订服务、互补度因子函数、权限门禁、HTTP 接口，以及 103 条真实数据库用例。
+版本化的修订服务、互补度因子函数、权限门禁、HTTP 接口，以及 105 条真实数据库用例。
 
 - 技术栈：Python 3.11 / FastAPI / SQLAlchemy 2 / Alembic / PostgreSQL 16
 - 业务表统一七列：`id`(UUID)、`org_id`、`site_id`、`created_at`、`created_by`、`updated_at`、`deleted_at`
@@ -46,18 +46,18 @@ tests/test_versioning.py                 17 条：版本推导、发布、历史
 tests/test_permissions.py                8 条：401/403、角色权限、服务层越权
 tests/test_factor.py                     25 条：10 组参数化、未确认 AI 对照、证据键、取最大
 tests/test_api.py                        12 条：四端点状态码与响应体、404、409
-tests/test_identity.py                   13 条：缺签名、错签名、篡改角色、过期、未知角色、明文头 403、密钥缺失拒启动
+tests/test_identity.py                   15 条：缺签名、错签名、篡改角色、过期、未知角色、明文头 403、密钥或容差缺失/越界拒启动
 docs/checks/alembic-upgrade.log          迁移执行日志（230 字节）
 docs/checks/seed-pairings.log            11 条配对整表（916 字节）
 docs/checks/factor-cases.log             10 组逐行结果 + AC2 对照（1558 字节）
 docs/checks/algo-version.log             版本递增与旧版本不变（483 字节）
 docs/checks/api-pairings.log             GET 全集 / 无签名 401 / 明文头 403 / 打分实测（1111 字节）
-docs/checks/pytest.log                   103 条逐条结果，末行 103 passed（1505 字节）
-docs/checks/pytest-junit.xml             机器可读，103 testcase / 0 失败（11715 字节）
+docs/checks/pytest.log                   105 条逐条结果，末行 105 passed（1495 字节）
+docs/checks/pytest-junit.xml             机器可读，105 testcase / 0 失败（11940 字节）
 ```
 
-用例数（参数化后合计 103）：`test_models` 12、`test_seed` 16、`test_versioning` 17、
-`test_permissions` 8、`test_factor` 25、`test_api` 12、`test_identity` 13。
+用例数（参数化后合计 105）：`test_models` 12、`test_seed` 16、`test_versioning` 17、
+`test_permissions` 8、`test_factor` 25、`test_api` 12、`test_identity` 15。
 
 ## 2. 依赖与安装
 
@@ -80,8 +80,8 @@ python -m pip install -r requirements-dev.txt   # 测试需要 pytest 与 httpx
 | `MATCH_SEED_ORG_ID` / `MATCH_SEED_SITE_ID` | 种子与证据脚本使用的虚构租户 |
 | `MATCH_SEED_ACTOR` | 写操作的操作人标识，默认 `ops-supervisor-01` |
 | `MATCH_ORG_ID` / `MATCH_SITE_ID` | 证据脚本使用的租户，默认同上 |
-| `IDENTITY_SIGNING_KEY` | 请求身份签名密钥（至少 16 字符）；**启动必需**，缺失时进程拒绝启动 |
-| `IDENTITY_CLOCK_TOLERANCE_SECONDS` | 签名时间窗（秒），默认 300 |
+| `IDENTITY_SIGNING_KEY` | 请求身份签名密钥（至少 16 字符）；**必填、无默认值**，缺失时进程拒绝启动 |
+| `IDENTITY_CLOCK_TOLERANCE_SECONDS` | 签名时间窗（秒）；**必填、无默认值**，取值 1–300，缺失或越界即拒绝启动 |
 
 DSN 本身不进仓库、不进日志：证据日志里的连接信息已被脚本排除。
 
@@ -94,7 +94,7 @@ DSN 本身不进仓库、不进日志：证据日志里的连接信息已被脚�
 
 - 签名密钥：环境变量 `IDENTITY_SIGNING_KEY`（至少 16 字符），只从进程环境读取；未配置时
   `create_app()` 直接抛 `ConfigError`，进程不启动，因此不存在“没密钥就放行”的窗口。
-- 时间窗：`IDENTITY_CLOCK_TOLERANCE_SECONDS`，默认 300 秒，超出即 401 `stale_identity`。
+- 时间窗：`IDENTITY_CLOCK_TOLERANCE_SECONDS` 必填、无默认值，取值 1–300 秒（上限即网关与服务的时钟漂移假设），越界或缺失都在启动时抛 `ConfigError`；请求时间戳超出该窗口即 401 `stale_identity`。两项配置都不接受任何默认值。
 - 角色白名单：`ops_supervisor` / `member`，其它值 401 `unknown_role`；`match.pairing.config`
   只按签名校验后的 role 判定，请求头里另写的角色不参与授权。
 - 密钥轮换：先把新密钥写进服务环境变量并重启（旧密钥签名在窗口内仍验收），再切换网关的签名
@@ -206,7 +206,7 @@ Remove-Item Env:MATCH_TEST_DATABASE_URL
 python -m pytest -o addopts= -q
 ```
 
-预期输出：`103 passed`（PostgreSQL 轨道）；SQLite 轨道 `102 passed, 1 skipped`，跳过的 1 条是
+预期输出：`105 passed`（PostgreSQL 轨道）；SQLite 轨道 `104 passed, 1 skipped`，跳过的 1 条是
 只对 PostgreSQL 有意义的 `numeric(4,3)` 精度断言。完整日志见 `docs/checks/pytest.log`，
 机器可读结果见 `docs/checks/pytest-junit.xml`。
 

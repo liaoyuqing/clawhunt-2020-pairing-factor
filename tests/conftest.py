@@ -20,6 +20,7 @@ from pathlib import Path
 # missing key should have.  Tests that need the failure call ``create_app()``
 # themselves after removing the variable.
 os.environ["IDENTITY_SIGNING_KEY"] = "test-signing-key-2020-pairing-factor"
+os.environ["IDENTITY_CLOCK_TOLERANCE_SECONDS"] = "300"
 
 import pytest
 from sqlalchemy import create_engine, text

@@ -5,14 +5,16 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.core.auth import NotAuthenticated, PermissionDenied
-from app.core.identity import ConfigError, IdentityError, signing_key
+from app.core.identity import ConfigError, IdentityError, clock_tolerance, signing_key
 from app.match.api import router as match_router
 
 
 def create_app() -> FastAPI:
-    # Fail closed: without a signing key no request can be authenticated, so the
-    # process refuses to start instead of serving unauthenticated traffic.
+    # Fail closed: the signing key and the clock tolerance are both required and
+    # have no defaults, so a misconfigured process refuses to start instead of
+    # serving traffic with a guessable key or a silently widened replay window.
     signing_key()
+    clock_tolerance()
     app = FastAPI(
         title="Member-space matching · pairing factor",
         version="1.0.0",

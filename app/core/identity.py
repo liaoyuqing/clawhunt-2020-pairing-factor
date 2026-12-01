@@ -10,7 +10,9 @@ old plaintext headers (``X-Actor-Id``, ``X-Actor-Roles``, ``X-Role`` ...) are
 refused with 403.  A gateway that is misconfigured or bypassed therefore degrades
 closed instead of turning into an impersonation path.  The signing key is read
 from the environment only; without it :func:`signing_key` raises
-:class:`ConfigError` and the application refuses to start.
+:class:`ConfigError` and the application refuses to start.  The clock tolerance
+is equally required and bounded (see :func:`clock_tolerance`); neither setting
+has a built-in default.
 """
 from __future__ import annotations
 
@@ -23,8 +25,9 @@ from dataclasses import dataclass
 
 SIGNING_KEY_ENV = "IDENTITY_SIGNING_KEY"
 TOLERANCE_ENV = "IDENTITY_CLOCK_TOLERANCE_SECONDS"
-DEFAULT_TOLERANCE_SECONDS = 300
 MIN_KEY_LENGTH = 16
+MIN_TOLERANCE_SECONDS = 1
+MAX_TOLERANCE_SECONDS = 300
 
 HEADER_NAME = "X-Principal"
 LEGACY_HEADERS: frozenset[str] = frozenset(
@@ -69,16 +72,25 @@ def signing_key() -> str:
 
 
 def clock_tolerance() -> int:
-    """Allowed clock skew in seconds (default 300, read from the environment)."""
+    """Allowed clock skew in seconds.
+
+    Required, no default: an unset or out-of-range value refuses to start rather
+    than silently widening the replay window.  The upper bound is the assumed
+    worst-case drift between the gateway clock and this service; anything larger
+    has to be argued for explicitly, not inherited.
+    """
     raw = os.environ.get(TOLERANCE_ENV, "").strip()
     if not raw:
-        return DEFAULT_TOLERANCE_SECONDS
+        raise ConfigError(f"{TOLERANCE_ENV} is not set; refusing to start")
     try:
         value = int(raw)
     except ValueError as exc:
         raise ConfigError(f"{TOLERANCE_ENV} must be an integer number of seconds") from exc
-    if value <= 0:
-        raise ConfigError(f"{TOLERANCE_ENV} must be positive")
+    if not MIN_TOLERANCE_SECONDS <= value <= MAX_TOLERANCE_SECONDS:
+        raise ConfigError(
+            f"{TOLERANCE_ENV} must be between {MIN_TOLERANCE_SECONDS} and "
+            f"{MAX_TOLERANCE_SECONDS} seconds"
+        )
     return value
 
 
@@ -147,11 +159,12 @@ def verify_principal(
 
 __all__ = [
     "ConfigError",
-    "DEFAULT_TOLERANCE_SECONDS",
     "HEADER_NAME",
     "Identity",
     "IdentityError",
     "LEGACY_HEADERS",
+    "MAX_TOLERANCE_SECONDS",
+    "MIN_TOLERANCE_SECONDS",
     "ROLE_WHITELIST",
     "SIGNING_KEY_ENV",
     "TOLERANCE_ENV",
