@@ -8,25 +8,54 @@
 - 配置与密钥只从环境变量读取；仓库内没有任何连接串、口令或固定地址
 - 全部数据均为虚构样例：8 个需求类型、8 个能力编码、11 条配对、10 组供需对
 
-## 1. 目录结构
+## 1. 目录结构（全量文件树）
 
 ```
-app/core/fields.py    七列统一字段混入（UUID 主键、租户、审计时间、软删除）
-app/core/db.py        Base / engine / session 工厂，DSN 只从 MATCH_DATABASE_URL 读
-app/core/auth.py      权限门禁：角色隐含权限 + 显式授权
-app/match/models.py   match_pairing 模型：唯一约束、强度与版本检查约束、两个查询索引
-app/match/seed.py     版本 1 的 11 条种子（可重复执行、可打印整表）
-app/match/pairings.py 当前版本推导、按版本读取、复制式发布修订、版本回退
-app/match/factor.py   互补度因子：最大强度、0-1 归一分、证据（配对编码/字段路径/确认时间）
-app/match/stubs.py    S2-TAX 标签中心与供给条目的接口桩（见第 8 节对接点）
-app/match/api.py      GET/POST /api/match/pairings、DELETE 版本、POST /api/match/factor/score
-app/main.py           ASGI 应用与 401/403 处理
-migrations/           Alembic：0001_match_pairing
-tests/                90 条用例（模型/种子/版本化/权限/因子/接口）
-tools/                建库、种子与证据脚本（因子 10 组、版本变化、接口演示）
-docs/checks/          真实运行日志与 junit 结果
+app/__init__.py
+app/main.py                              ASGI 应用工厂、401/403 异常处理、/healthz
+app/core/__init__.py
+app/core/db.py                           Base / engine / session 工厂；DSN 只读 MATCH_DATABASE_URL；约束命名约定
+app/core/fields.py                       统一七列混入（UUID 主键、org/site、审计时间、软删除）
+app/core/auth.py                         权限码、角色到权限映射、Principal、require_permission（401/403）
+app/match/__init__.py
+app/match/models.py                      match_pairing 模型：唯一约束、强度与版本 CHECK、两个查询索引
+app/match/seed.py                        版本 1 的 11 条种子；幂等；打印整表
+app/match/pairings.py                    当前版本推导、按版本读取、复制式发布修订、版本回退
+app/match/factor.py                      互补度因子：跳过未确认 AI 标签、取最大强度、0-1 分、证据
+app/match/stubs.py                       S2-TAX 标签中心与供给条目的接口桩（见第 8 节对接点）
+app/match/api.py                         四个接口的路由（见第 5 节）
+alembic.ini                              迁移入口配置
+pyproject.toml                           pytest 配置（Warnings 策略、测试路径）
+requirements.txt                         运行依赖：fastapi / sqlalchemy / alembic / psycopg
+requirements-dev.txt                     测试依赖：pytest / httpx
+migrations/env.py                        读 MATCH_DATABASE_URL 的 Alembic 环境
+migrations/script.py.mako                迁移脚本模板
+migrations/versions/0001_match_pairing.py  建 match_pairing 表、唯一约束、两条 CHECK、两个索引
+tools/__init__.py
+tools/bootstrap_database.py              按 MATCH_ADMIN_DATABASE_URL 建库，已存在则跳过
+tools/run_factor_cases.py                10 组虚构供需对逐行 expected/actual
+tools/check_algo_version.py              发布修订：版本递增、旧版本不变、回退
+tools/demo_api.py                        接口演示：GET 配对全集、无头 401、POST 打分与证据
+tests/__init__.py
+tests/support.py                         虚构租户/操作人/确认时间与 10 组参数表（与工具共用）
+tests/conftest.py                        schema 夹具（PG 走真实迁移、SQLite 走 metadata）、每用例清表
+tests/test_models.py                     12 条：七列、唯一约束、CHECK、精度、软删除
+tests/test_seed.py                       16 条：11 条种子、主次层级、幂等、拒绝回填旧版本
+tests/test_versioning.py                 17 条：版本推导、发布、历史只读、回退、异常分支
+tests/test_permissions.py                8 条：401/403、角色权限、服务层越权
+tests/test_factor.py                     25 条：10 组参数化、未确认 AI 对照、证据键、取最大
+tests/test_api.py                        12 条：四端点状态码与响应体、404、409
+docs/checks/alembic-upgrade.log          迁移执行日志（226 字节）
+docs/checks/seed-pairings.log            11 条配对整表（903 字节）
+docs/checks/factor-cases.log             10 组逐行结果 + AC2 对照（1544 字节）
+docs/checks/algo-version.log             版本递增与旧版本不变（475 字节）
+docs/checks/api-pairings.log             GET 全集 / 401 / 打分实测（1018 字节）
+docs/checks/pytest.log                   90 条逐条 PASSED，末行 90 passed（9524 字节）
+docs/checks/pytest-junit.xml             机器可读，90 testcase / 0 失败（10397 字节）
 ```
 
+用例数（参数化后合计 90）：`test_models` 12、`test_seed` 16、`test_versioning` 17、
+`test_permissions` 8、`test_factor` 25、`test_api` 12。
 ## 2. 依赖与安装
 
 运行依赖：Python 3.11+、PostgreSQL 16（本单不需要 pgvector，表里没有向量列）。
@@ -78,7 +107,7 @@ rows_total=11
 python -m uvicorn app.main:app --port 8000
 ```
 
-预期输出末行：`Application startup complete.`（端口任选，命令只写参数，不写地址）。
+预期输出末行：`Application startup complete.`（端口任选，命令只写参数，不写地址）。启动只用 `MATCH_DATABASE_URL` 一个变量；`MATCH_ADMIN_DATABASE_URL` 仅建库脚本、`MATCH_TEST_DATABASE_URL` 仅测试轨道使用。
 
 调用方需带四个请求头：`x-actor-id`、`x-org-id`、`x-site-id`、`x-actor-roles`
 （角色 `ops_supervisor` 或 `member`）；也可用 `x-actor-permissions` 直接授权。
