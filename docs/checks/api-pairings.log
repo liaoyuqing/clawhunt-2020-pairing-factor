@@ -1,0 +1,20 @@
+GET /api/match/pairings status=200
+algo_version=1 is_current=True count=11 versions=[1]
+  demand_channel	cap_channel_resource	1.0	ops-supervisor-01
+  demand_customer	cap_brand_communication	0.5	ops-supervisor-01
+  demand_customer	cap_channel_resource	1.0	ops-supervisor-01
+  demand_funding	cap_funding	1.0	ops-supervisor-01
+  demand_overseas	cap_channel_resource	0.5	ops-supervisor-01
+  demand_overseas	cap_professional_service	0.5	ops-supervisor-01
+  demand_policy	cap_government_relation	1.0	ops-supervisor-01
+  demand_policy	cap_professional_service	0.5	ops-supervisor-01
+  demand_talent	cap_talent	1.0	ops-supervisor-01
+  demand_tech	cap_product_tech	1.0	ops-supervisor-01
+  demand_venue	cap_venue_space	1.0	ops-supervisor-01
+GET without actor headers status=401
+POST /api/match/factor/score status=200
+score=1.0
+evidence.demand_type_code=demand_customer
+evidence.capability_code=cap_channel_resource
+evidence.source_field=supply_item.capability
+evidence.confirmed_at=2026-11-20T09:30:00+00:00

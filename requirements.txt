@@ -1,0 +1,8 @@
+# Runtime dependencies. No third-party SDK that ships data abroad is used:
+# the HTTP layer is plain FastAPI, the database driver is psycopg.
+SQLAlchemy>=2.0,<3.0
+psycopg[binary]>=3.1
+alembic>=1.13
+fastapi>=0.110
+uvicorn>=0.27
+pydantic>=2.6

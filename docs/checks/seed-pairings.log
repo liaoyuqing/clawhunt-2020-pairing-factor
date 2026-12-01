@@ -1,0 +1,14 @@
+seed: algo_version=1 inserted=11 existing=0
+algo_version	demand_type_code	capability_code	strength	tier	created_by
+1	demand_channel	cap_channel_resource	1.000	primary	ops-supervisor-01
+1	demand_customer	cap_brand_communication	0.500	secondary	ops-supervisor-01
+1	demand_customer	cap_channel_resource	1.000	primary	ops-supervisor-01
+1	demand_funding	cap_funding	1.000	primary	ops-supervisor-01
+1	demand_overseas	cap_channel_resource	0.500	secondary	ops-supervisor-01
+1	demand_overseas	cap_professional_service	0.500	secondary	ops-supervisor-01
+1	demand_policy	cap_government_relation	1.000	primary	ops-supervisor-01
+1	demand_policy	cap_professional_service	0.500	secondary	ops-supervisor-01
+1	demand_talent	cap_talent	1.000	primary	ops-supervisor-01
+1	demand_tech	cap_product_tech	1.000	primary	ops-supervisor-01
+1	demand_venue	cap_venue_space	1.000	primary	ops-supervisor-01
+rows_total=11
