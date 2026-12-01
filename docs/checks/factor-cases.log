@@ -1,15 +1,15 @@
-tenant org_id=11111111-1111-4111-8111-111111111111 site_id=22222222-2222-4222-8222-222222222222 algo_version=1 seed_inserted=0
-case	demand_type_code	capability_code	source_field	expected	actual	matched	algo_version	confirmed_at	status
-1	demand_customer	cap_channel_resource	supply_item.capability	1.0	1.0	cap_channel_resource	1	2026-11-20T09:30:00+00:00	PASS
-2	demand_customer	cap_brand_communication	supply_item.capability	0.5	0.5	cap_brand_communication	1	2026-11-20T09:30:00+00:00	PASS
-3	demand_customer	cap_talent	None	0.0	0.0	None	1	None	PASS
-4	demand_channel	cap_channel_resource	company.tags.capability	1.0	1.0	cap_channel_resource	1	2026-11-20T09:30:00+00:00	PASS
-5	demand_funding	cap_funding	supply_item.capability	1.0	1.0	cap_funding	1	2026-11-20T09:30:00+00:00	PASS
-6	demand_tech	cap_product_tech	supply_item.capability	1.0	1.0	cap_product_tech	1	2026-11-20T09:30:00+00:00	PASS
-7	demand_talent	cap_talent	company.tags.capability	1.0	1.0	cap_talent	1	2026-11-20T09:30:00+00:00	PASS
-8	demand_venue	cap_venue_space	supply_item.capability	1.0	1.0	cap_venue_space	1	2026-11-20T09:30:00+00:00	PASS
-9	demand_policy	cap_professional_service	supply_item.capability	0.5	0.5	cap_professional_service	1	2026-11-20T09:30:00+00:00	PASS
-10	demand_overseas	cap_channel_resource	supply_item.capability	0.5	0.5	cap_channel_resource	1	2026-11-20T09:30:00+00:00	PASS
-ac2_unconfirmed_ai score=0.0 skipped=1 matched=0
-ac2_confirmed_ai score=1.0 skipped=0 matched=1 confirmed_at=2026-11-20T09:30:00+00:00
+tenant org_id=11111111-1111-4111-8111-111111111111 site_id=22222222-2222-4222-8222-222222222222 algo_version=1 seed_inserted=0
+case	demand_type_code	capability_code	source_field	expected	actual	matched	algo_version	confirmed_at	status
+1	demand_customer	cap_channel_resource	supply_item.capability	1.0	1.0	cap_channel_resource	1	2026-11-20T09:30:00+00:00	PASS
+2	demand_customer	cap_brand_communication	supply_item.capability	0.5	0.5	cap_brand_communication	1	2026-11-20T09:30:00+00:00	PASS
+3	demand_customer	cap_talent	None	0.0	0.0	None	1	None	PASS
+4	demand_channel	cap_channel_resource	company.tags.capability	1.0	1.0	cap_channel_resource	1	2026-11-20T09:30:00+00:00	PASS
+5	demand_funding	cap_funding	supply_item.capability	1.0	1.0	cap_funding	1	2026-11-20T09:30:00+00:00	PASS
+6	demand_tech	cap_product_tech	supply_item.capability	1.0	1.0	cap_product_tech	1	2026-11-20T09:30:00+00:00	PASS
+7	demand_talent	cap_talent	company.tags.capability	1.0	1.0	cap_talent	1	2026-11-20T09:30:00+00:00	PASS
+8	demand_venue	cap_venue_space	supply_item.capability	1.0	1.0	cap_venue_space	1	2026-11-20T09:30:00+00:00	PASS
+9	demand_policy	cap_professional_service	supply_item.capability	0.5	0.5	cap_professional_service	1	2026-11-20T09:30:00+00:00	PASS
+10	demand_overseas	cap_channel_resource	supply_item.capability	0.5	0.5	cap_channel_resource	1	2026-11-20T09:30:00+00:00	PASS
+ac2_unconfirmed_ai score=0.0 skipped=1 matched=0
+ac2_confirmed_ai score=1.0 skipped=0 matched=1 confirmed_at=2026-11-20T09:30:00+00:00
 summary cases=10 passed=10 failed=0

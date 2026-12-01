@@ -12,18 +12,26 @@ import uuid
 
 from fastapi.testclient import TestClient
 
+from app.core.auth import ROLE_MEMBER
+from app.core.identity import sign_principal
 from app.main import create_app
 
 ORG_ID = os.environ.get("MATCH_ORG_ID", "11111111-1111-4111-8111-111111111111")
 SITE_ID = os.environ.get("MATCH_SITE_ID", "22222222-2222-4222-8222-222222222222")
 ACTOR = os.environ.get("MATCH_SEED_ACTOR", "ops-supervisor-01")
 
-HEADERS = {
-    "x-actor-id": ACTOR,
-    "x-org-id": ORG_ID,
-    "x-site-id": SITE_ID,
-    "x-actor-roles": "member",
-}
+IDENTITY_KEY = os.environ["IDENTITY_SIGNING_KEY"]
+
+
+def signed_headers(role: str = ROLE_MEMBER) -> dict[str, str]:
+    return {
+        "X-Principal": sign_principal(ACTOR, role, key=IDENTITY_KEY),
+        "X-Org-Id": ORG_ID,
+        "X-Site-Id": SITE_ID,
+    }
+
+
+HEADERS = signed_headers()
 
 
 def main() -> int:
@@ -41,7 +49,14 @@ def main() -> int:
             f"{item['strength']:.1f}\t{item['created_by']}"
         )
     anonymous = client.get("/api/match/pairings")
-    print(f"GET without actor headers status={anonymous.status_code}")
+    print(f"GET without signed identity status={anonymous.status_code}")
+    plaintext = client.get(
+        "/api/match/pairings", headers={**HEADERS, "x-actor-roles": "ops_supervisor"}
+    )
+    print(
+        "GET with plaintext role header status="
+        f"{plaintext.status_code} code={plaintext.json()['detail']['code']}"
+    )
     payload = {
         "demand_type_code": "demand_customer",
         "candidate_id": "supply-demo-01",

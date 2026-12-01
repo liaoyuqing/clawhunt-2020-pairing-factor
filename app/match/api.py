@@ -7,7 +7,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -19,6 +19,11 @@ from app.core.auth import (
     require_permission,
 )
 from app.core.db import build_engine, build_session_factory
+from app.core.identity import (
+    HEADER_NAME as IDENTITY_HEADER,
+    reject_legacy_headers,
+    verify_principal,
+)
 from app.match import pairings as pairing_service
 from app.match.factor import Candidate, CapabilityTag, FactorScore, score_candidate
 
@@ -56,31 +61,25 @@ def _uuid_param(name: str, value: str | None) -> uuid.UUID:
         ) from exc
 
 
-def _split_header(value: str | None) -> list[str]:
-    if not value:
-        return []
-    return [part.strip() for part in value.split(",") if part.strip()]
-
-
 def get_principal(
-    x_actor_id: str | None = Header(default=None),
-    x_org_id: str | None = Header(default=None),
-    x_site_id: str | None = Header(default=None),
-    x_actor_roles: str | None = Header(default=None),
-    x_actor_permissions: str | None = Header(default=None),
+    request: Request,
+    x_principal: str | None = Header(default=None, alias=IDENTITY_HEADER),
+    x_org_id: str | None = Header(default=None, alias="X-Org-Id"),
+    x_site_id: str | None = Header(default=None, alias="X-Site-Id"),
 ) -> Principal:
-    """Resolve the caller.  In production the gateway fills these headers."""
-    if not x_actor_id:
-        raise HTTPException(
-            status_code=401,
-            detail={"code": "not_authenticated", "message": "missing header x-actor-id"},
-        )
+    """Resolve the caller from the gateway-signed header.
+
+    Plaintext identity headers are refused outright: a gateway that is bypassed
+    or misconfigured must fail closed instead of letting a direct client claim
+    the operations-supervisor role.
+    """
+    reject_legacy_headers(request.headers.keys())
+    identity = verify_principal(x_principal)
     return Principal.build(
-        actor_id=x_actor_id,
+        actor_id=identity.agent_id,
         org_id=_uuid_param("x-org-id", x_org_id),
         site_id=_uuid_param("x-site-id", x_site_id),
-        roles=_split_header(x_actor_roles),
-        permissions=_split_header(x_actor_permissions),
+        roles=[identity.role],
     )
 
 

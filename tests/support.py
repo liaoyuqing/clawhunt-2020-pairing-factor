@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.auth import ROLE_MEMBER, ROLE_OPS_SUPERVISOR, Principal
+from app.core.identity import sign_principal
 from app.match.factor import Candidate, CapabilityTag, SOURCE_COMPANY_TAGS, SOURCE_SUPPLY_ITEM
 from app.match.models import MatchPairing
 from app.match.seed import seed_pairings
@@ -22,6 +23,9 @@ ACTOR = "ops-supervisor-01"
 MEMBER = "member-01"
 
 CONFIRMED_AT = datetime(2026, 11, 20, 9, 30, tzinfo=timezone.utc)
+
+#: Signing key used by the tests; the real deployment reads its own from the environment.
+IDENTITY_KEY = "test-signing-key-2020-pairing-factor"
 
 
 def ops_principal(org_id: uuid.UUID = ORG_ID, site_id: uuid.UUID = SITE_ID) -> Principal:
@@ -40,6 +44,22 @@ def member_principal(org_id: uuid.UUID = ORG_ID, site_id: uuid.UUID = SITE_ID) -
         site_id=site_id,
         roles=[ROLE_MEMBER],
     )
+
+
+def signed_headers(
+    actor_id: str = ACTOR,
+    role: str = ROLE_OPS_SUPERVISOR,
+    *,
+    org_id: uuid.UUID = ORG_ID,
+    site_id: uuid.UUID = SITE_ID,
+    issued_at: int | None = None,
+) -> dict[str, str]:
+    """Headers a correctly configured gateway would forward."""
+    return {
+        "X-Principal": sign_principal(actor_id, role, key=IDENTITY_KEY, issued_at=issued_at),
+        "X-Org-Id": str(org_id),
+        "X-Site-Id": str(site_id),
+    }
 
 
 def seed(session: Session, *, org_id: uuid.UUID = ORG_ID, site_id: uuid.UUID = SITE_ID):

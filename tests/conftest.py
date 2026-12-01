@@ -15,6 +15,12 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+# Set before the application package is imported: ``app.main`` refuses to build
+# an app without a signing key, which is exactly the fail-closed behaviour a
+# missing key should have.  Tests that need the failure call ``create_app()``
+# themselves after removing the variable.
+os.environ["IDENTITY_SIGNING_KEY"] = "test-signing-key-2020-pairing-factor"
+
 import pytest
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session, sessionmaker

@@ -5,10 +5,14 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.core.auth import NotAuthenticated, PermissionDenied
+from app.core.identity import ConfigError, IdentityError, signing_key
 from app.match.api import router as match_router
 
 
 def create_app() -> FastAPI:
+    # Fail closed: without a signing key no request can be authenticated, so the
+    # process refuses to start instead of serving unauthenticated traffic.
+    signing_key()
     app = FastAPI(
         title="Member-space matching · pairing factor",
         version="1.0.0",
@@ -32,6 +36,25 @@ def create_app() -> FastAPI:
         return JSONResponse(
             status_code=exc.status_code,
             content={"code": exc.code, "message": str(exc)},
+        )
+
+    @app.exception_handler(IdentityError)
+    async def _identity_error(request: Request, exc: IdentityError) -> JSONResponse:
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"detail": {"code": exc.code, "message": str(exc)}},
+        )
+
+    @app.exception_handler(ConfigError)
+    async def _identity_not_configured(request: Request, exc: ConfigError) -> JSONResponse:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "detail": {
+                    "code": "identity_not_configured",
+                    "message": "the service has no signing key; refusing requests",
+                }
+            },
         )
 
     @app.get("/healthz")
